@@ -1,0 +1,100 @@
+{
+ "name": "Overview AI Direct Inspect",
+ "description": "Calls the Overview AI camera directly from the Player over HTTPS (local network, no connector host). Bind `inspection` to the Camera Inspection variable; log on the `inspected` event.",
+ "html": "<div id=\"w\" class=\"idle\">\n  <button id=\"b\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z\"/></svg><span id=\"bl\">Capture Image</span></button>\n  <div id=\"s\">Ready</div>\n</div>\n",
+ "css": "html, body { margin: 0; height: 100%; font-family: Inter, Roboto, Arial, sans-serif; background: transparent; }\n#w { height: 100%; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }\n#b { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 12px;\n     font: 600 26px Inter, Roboto, Arial, sans-serif; color: #fff; background: #1f4e8c; border: 0;\n     border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,.18); cursor: pointer; transition: filter .15s, transform .05s; }\n#b:hover { filter: brightness(1.08); } #b:active { transform: translateY(1px); }\n#b:disabled { filter: saturate(.6) brightness(1.1); cursor: default; }\n#b svg { width: 28px; height: 28px; fill: currentColor; }\n#s { flex: 1; min-height: 32px; display: flex; align-items: center; justify-content: center; gap: 10px;\n     border-radius: 12px; font: 700 22px Inter, Roboto, Arial, sans-serif; letter-spacing: .3px;\n     color: #4b5563; background: #eef1f5; transition: background .2s, color .2s; }\n#w.busy #s { color: #1f4e8c; background: #e3ecf8; }\n#w.pass #s { color: #fff; background: #16a34a; }\n#w.fail #s { color: #fff; background: #dc2626; }\n#w.review #s, #w.no_part #s { color: #1f2937; background: #fbbf24; }\n#w.error #s { color: #fff; background: #6b7280; }\n.spin { width: 18px; height: 18px; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%;\n        animation: r .7s linear infinite; }\n@keyframes r { to { transform: rotate(360deg); } }\n#w.nobutton #s { min-height: 100%; }\n",
+ "javascript": "// Overview AI direct inspect: the Player calls the camera over HTTPS on the local network, skipping the\n// Tulip cloud and the connector host. The camera's HTTPS certificate must be trusted by the Player.\n// Inspect with the button, or by changing the `trigger` prop (for example to randomstring()).\n// Result -> `inspection` (writable, bind to the Camera Inspection variable), then the `inspected` event.\nconst $ = (id) => document.getElementById(id);\nconst STR = ['result', 'flagged_rois', 'roi_details', 'rois', 'image_url', 'inspection_id',\n             'inspection_time', 'recipe_id', 'camera_id'];\nconst loadedAt = Date.now();\nlet busy = false;\nlet lastTrigger;\n\nfunction show(cls, text, spin) {\n  $('w').className = cls + (getValue('showButton') === false ? ' nobutton' : '');\n  $('s').innerHTML = (spin ? '<span class=\"spin\"></span>' : '') + text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);\n}\n\nasync function inspect() {\n  if (busy) return;\n  const base = String(getValue('cameraUrl') || '').replace(/\\/+$/, '');\n  if (!base) { show('error', 'Set cameraUrl'); return; }\n  busy = true; $('b').disabled = true; show('busy', 'Inspecting…', true);\n  const t0 = performance.now();\n  try {\n    const res = await fetch(`${base}/node-red/api/inspect`, {\n      method: 'POST',\n      headers: { 'Content-Type': 'text/plain' },  // simple request: no CORS preflight\n      body: JSON.stringify({ serial_number: String(getValue('serialNumber') || ''),\n                             record_id: String(getValue('recordId') || '') }),\n      signal: AbortSignal.timeout(20000)\n    });\n    const body = await res.json();\n    if (!res.ok || body.error) throw new Error(body.error || `HTTP ${res.status}`);\n    const out = { min_confidence: Math.round(Number(body.min_confidence) || 0),\n                  cycle_ms: Math.round(Number(body.cycle_ms) || 0) };\n    for (const k of STR) out[k] = body[k] == null ? '' : String(body[k]);\n    setValue('inspection', out);\n    fireEvent('inspected', out);\n    const ms = Math.round(performance.now() - t0);\n    const label = { pass: '✓ PASS', fail: '✕ FAIL', review: 'REVIEW', no_part: 'NO PART' }[out.result] || out.result.toUpperCase();\n    const where = out.result !== 'pass' && out.flagged_rois ? ` · ${out.flagged_rois}` : '';\n    show(out.result, `${label}${where} · ${ms} ms`);\n  } catch (e) {\n    const msg = e && e.name === 'TimeoutError' ? 'Camera did not answer in 20 s' : String((e && e.message) || e);\n    show('error', msg);\n    fireEvent('error', msg);\n  } finally {\n    busy = false; $('b').disabled = false;\n  }\n}\n\n$('b').addEventListener('click', inspect);\ngetValue('showButton', (v) => {\n  $('b').style.display = v === false ? 'none' : '';\n  $('w').classList.toggle('nobutton', v === false);\n});\ngetValue('label', (v) => { $('bl').textContent = v || 'Capture Image'; });\ngetValue('trigger', (v) => {\n  const fresh = v != null && v !== '' && v !== lastTrigger;\n  lastTrigger = v;\n  if (fresh && Date.now() - loadedAt > 1000) inspect();  // ignore the value present at load\n});\n",
+ "defaultWidth": 400,
+ "defaultHeight": 160,
+ "icon": "camera",
+ "isCrossDomain": true,
+ "props": [
+  {
+   "id": "cameraUrl",
+   "name": "cameraUrl",
+   "description": "e.g. https://<camera-ip>",
+   "requireWriteable": false,
+   "type": "string"
+  },
+  {
+   "id": "serialNumber",
+   "name": "serialNumber",
+   "description": "Echoed back in the result",
+   "requireWriteable": false,
+   "type": "string"
+  },
+  {
+   "id": "recordId",
+   "name": "recordId",
+   "description": "Echoed back in the result",
+   "requireWriteable": false,
+   "type": "string"
+  },
+  {
+   "id": "trigger",
+   "name": "trigger",
+   "description": "Change this (e.g. randomstring()) to inspect without the built-in button",
+   "requireWriteable": false,
+   "type": "string"
+  },
+  {
+   "id": "showButton",
+   "name": "showButton",
+   "description": "Show the built-in Inspect button (default true)",
+   "requireWriteable": false,
+   "type": "boolean"
+  },
+  {
+   "id": "label",
+   "name": "label",
+   "description": "Button text (default Capture Image)",
+   "requireWriteable": false,
+   "type": "string"
+  },
+  {
+   "id": "inspection",
+   "name": "inspection",
+   "description": "Latest result; bind to the Camera Inspection variable",
+   "requireWriteable": true,
+   "type": {
+    "result": "string",
+    "flagged_rois": "string",
+    "min_confidence": "integer",
+    "roi_details": "string",
+    "rois": "string",
+    "image_url": "string",
+    "inspection_id": "string",
+    "inspection_time": "string",
+    "recipe_id": "string",
+    "camera_id": "string",
+    "cycle_ms": "integer"
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "inspected",
+   "name": "inspected",
+   "description": "Fires after `inspection` is written",
+   "type": {
+    "result": "string",
+    "flagged_rois": "string",
+    "min_confidence": "integer",
+    "roi_details": "string",
+    "rois": "string",
+    "image_url": "string",
+    "inspection_id": "string",
+    "inspection_time": "string",
+    "recipe_id": "string",
+    "camera_id": "string",
+    "cycle_ms": "integer"
+   }
+  },
+  {
+   "id": "error",
+   "name": "error",
+   "description": "Camera unreachable, timeout or busy",
+   "type": "string"
+  }
+ ]
+}

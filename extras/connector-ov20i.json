@@ -1,0 +1,211 @@
+{
+  "_note": "Connector definition for createConnector/createConnectorFunction (or rebuild by hand in Connectors). Set host to the camera IP and pick an on-prem connector host that can reach it.",
+  "connector": {
+    "name": "OV20i",
+    "type": "http",
+    "config": {
+      "host": "<camera-ip>",
+      "port": 80,
+      "useTLS": false
+    },
+    "connectorHost": "<on-prem connector host>"
+  },
+  "functions": [
+    {
+      "name": "Inspect",
+      "description": "Capture and grade one part. result = pass | fail | review | no_part. Holds until the camera answers (~0.3 s, 15 s timeout).",
+      "devVersion": {
+        "type": "http",
+        "inputs": [
+          {
+            "id": "i1",
+            "type": "string",
+            "name": "record_id"
+          },
+          {
+            "id": "i2",
+            "type": "string",
+            "name": "serial_number"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "o1",
+            "type": "string",
+            "name": "result"
+          },
+          {
+            "id": "o2",
+            "type": "string",
+            "name": "flagged_rois"
+          },
+          {
+            "id": "o3",
+            "type": "integer",
+            "name": "min_confidence"
+          },
+          {
+            "id": "o4",
+            "type": "string",
+            "name": "roi_details"
+          },
+          {
+            "id": "o5",
+            "type": "string",
+            "name": "rois"
+          },
+          {
+            "id": "o6",
+            "type": "string",
+            "name": "image_url"
+          },
+          {
+            "id": "o7",
+            "type": "string",
+            "name": "inspection_id"
+          },
+          {
+            "id": "o8",
+            "type": "string",
+            "name": "inspection_time"
+          },
+          {
+            "id": "o9",
+            "type": "string",
+            "name": "recipe_id"
+          },
+          {
+            "id": "o10",
+            "type": "string",
+            "name": "camera_id"
+          },
+          {
+            "id": "o11",
+            "type": "integer",
+            "name": "cycle_ms"
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "path": "/node-red/api/inspect",
+          "body": {
+            "encoding": "mime:application/json",
+            "data": {
+              "record_id": "",
+              "serial_number": ""
+            },
+            "interpolate": [
+              {
+                "path": [
+                  "record_id"
+                ],
+                "input": "record_id"
+              },
+              {
+                "path": [
+                  "serial_number"
+                ],
+                "input": "serial_number"
+              }
+            ]
+          }
+        },
+        "response": {
+          "extractors": [
+            {
+              "query": "result",
+              "output": "result",
+              "parser": "json-query"
+            },
+            {
+              "query": "flagged_rois",
+              "output": "flagged_rois",
+              "parser": "json-query"
+            },
+            {
+              "query": "min_confidence",
+              "output": "min_confidence",
+              "parser": "json-query"
+            },
+            {
+              "query": "roi_details",
+              "output": "roi_details",
+              "parser": "json-query"
+            },
+            {
+              "query": "rois",
+              "output": "rois",
+              "parser": "json-query"
+            },
+            {
+              "query": "image_url",
+              "output": "image_url",
+              "parser": "json-query"
+            },
+            {
+              "query": "inspection_id",
+              "output": "inspection_id",
+              "parser": "json-query"
+            },
+            {
+              "query": "inspection_time",
+              "output": "inspection_time",
+              "parser": "json-query"
+            },
+            {
+              "query": "recipe_id",
+              "output": "recipe_id",
+              "parser": "json-query"
+            },
+            {
+              "query": "camera_id",
+              "output": "camera_id",
+              "parser": "json-query"
+            },
+            {
+              "query": "cycle_ms",
+              "output": "cycle_ms",
+              "parser": "json-query"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Switch Recipe",
+      "description": "Activate a recipe by id (the number in the recipe editor URL). Returns at once; the next Inspect reports the active recipe_id.",
+      "devVersion": {
+        "type": "http",
+        "inputs": [
+          {
+            "id": "i1",
+            "type": "string",
+            "name": "recipe_id"
+          }
+        ],
+        "outputs": [],
+        "request": {
+          "method": "POST",
+          "path": "/node-red/api/change-recipe",
+          "body": {
+            "encoding": "mime:application/json",
+            "data": {
+              "id": ""
+            },
+            "interpolate": [
+              {
+                "path": [
+                  "id"
+                ],
+                "input": "recipe_id"
+              }
+            ]
+          }
+        },
+        "response": {
+          "extractors": []
+        }
+      }
+    }
+  ]
+}

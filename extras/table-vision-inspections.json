@@ -1,0 +1,147 @@
+{
+  "label": "Vision Inspections",
+  "description": "One record per camera inspection. Vendor-neutral so other cameras (e.g. IFM) can log the same fields.",
+  "hidden": false,
+  "columns": [
+    {
+      "name": "serial_number",
+      "label": "Serial Number",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Part serial (optional)",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "result",
+      "label": "Camera Result",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "pass | fail | review | no_part, graded on the camera",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "disposition",
+      "label": "Disposition",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Final call: pass or fail. Equals the camera result unless an operator reviewed it",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "reviewed_by",
+      "label": "Reviewed By",
+      "dataType": {
+        "type": "user"
+      },
+      "description": "Operator who decided a review result",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "flagged_rois",
+      "label": "Flagged ROIs",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "ROIs that were not a confident pass",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "min_confidence",
+      "label": "Min Confidence %",
+      "dataType": {
+        "type": "integer"
+      },
+      "description": "Lowest per-ROI confidence",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "roi_details",
+      "label": "ROI Details",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Readable per-ROI summary",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "rois",
+      "label": "ROIs JSON",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "[{roi, class, confidence, status}]",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "image_url",
+      "label": "Image URL",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Captured image on the camera",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "recipe_id",
+      "label": "Recipe ID",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Active camera recipe",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "camera_id",
+      "label": "Camera",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Camera serial",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "inspection_id",
+      "label": "Inspection ID",
+      "dataType": {
+        "type": "string"
+      },
+      "description": "Camera inspection number",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "cycle_ms",
+      "label": "Cycle ms",
+      "dataType": {
+        "type": "integer"
+      },
+      "description": "Trigger to result, measured on the camera",
+      "hidden": false,
+      "unique": false
+    },
+    {
+      "name": "inspected_at",
+      "label": "Inspected At",
+      "dataType": {
+        "type": "timestamp"
+      },
+      "description": "When the camera graded the part",
+      "hidden": false,
+      "unique": false
+    }
+  ]
+}

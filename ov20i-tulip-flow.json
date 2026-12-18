@@ -1,0 +1,1072 @@
+[
+  {
+    "id": "ovt_tab",
+    "type": "tab",
+    "label": "Tulip",
+    "disabled": false,
+    "env": [
+      {
+        "name": "CAMERA_ID",
+        "value": "<camera serial>",
+        "type": "str"
+      },
+      {
+        "name": "TOPIC_BASE",
+        "value": "<enterprise>/<site>/<area>/<cell>/OV20i_<serial>",
+        "type": "str"
+      },
+      {
+        "name": "FAIL_CONFIDENCE",
+        "value": "0.85",
+        "type": "num"
+      },
+      {
+        "name": "PASS_CONFIDENCE",
+        "value": "0.5",
+        "type": "num"
+      },
+      {
+        "name": "PASS_CLASS_REGEX",
+        "value": "^(pass|good|ok)",
+        "type": "str"
+      },
+      {
+        "name": "TIMEOUT_MS",
+        "value": "15000",
+        "type": "num"
+      },
+      {
+        "name": "RESULT_HOLD_MS",
+        "value": "2500",
+        "type": "num"
+      },
+      {
+        "name": "CAPTURE_RETRY_MS",
+        "value": "1500",
+        "type": "num"
+      }
+    ],
+    "info": "OV20i <> Tulip. HTTP: POST /node-red/api/inspect, POST /node-red/api/change-recipe.\nMQTT: <TOPIC_BASE>/cmd/inspect, <TOPIC_BASE>/cmd/recipe -> <TOPIC_BASE>/result, /error, /recipe/ack.\nRecipe trigger: Manual (live video between captures; captures via the camera's own MQTT) or Node-RED Trigger.\nSettings: tab environment variables."
+  },
+  {
+    "id": "ovt_note",
+    "type": "comment",
+    "z": "ovt_tab",
+    "name": "Settings: double-click this tab (env vars). Recipe trigger: Manual (live video) or Node-RED Trigger.",
+    "info": "",
+    "x": 360,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ovt_g_http",
+    "type": "group",
+    "z": "ovt_tab",
+    "name": "1. Tulip over HTTP (connector or widget)",
+    "nodes": [
+      "ovt_http_inspect",
+      "ovt_lo_h_inspect",
+      "ovt_http_recipe",
+      "ovt_lo_h_recipe",
+      "ovt_li_http_reply",
+      "ovt_http_out"
+    ],
+    "style": {
+      "fill": "#e3f0ff",
+      "label": true,
+      "color": "#000000"
+    },
+    "x": 46,
+    "y": 75,
+    "w": 380,
+    "h": 180
+  },
+  {
+    "id": "ovt_g_mqtt",
+    "type": "group",
+    "z": "ovt_tab",
+    "name": "2. Tulip over MQTT / UNS (optional)",
+    "nodes": [
+      "ovt_subscribe",
+      "ovt_mqtt_in",
+      "ovt_route",
+      "ovt_lo_m_inspect",
+      "ovt_lo_m_recipe",
+      "ovt_li_mqtt_pub",
+      "ovt_li_mqtt_rid",
+      "ovt_delay",
+      "ovt_mqtt_out"
+    ],
+    "style": {
+      "fill": "#e6f7e9",
+      "label": true,
+      "color": "#000000"
+    },
+    "x": 504,
+    "y": 55,
+    "w": 740,
+    "h": 225
+  },
+  {
+    "id": "ovt_g_core",
+    "type": "group",
+    "z": "ovt_tab",
+    "name": "Camera core (shared): capture, grade, live video, recipe change",
+    "nodes": [
+      "ovt_li_inspect",
+      "ovt_start",
+      "ovt_cam_capture",
+      "2e245f80974f40d5",
+      "ovt_cam_out_a",
+      "ovt_lo_deliver_a",
+      "ov_all_outputs",
+      "ovt_grade",
+      "ov_pass_fail",
+      "ovt_lo_deliver_b",
+      "ovt_live",
+      "ovt_live_delay",
+      "ovt_cam_out_b",
+      "ovt_li_recipe",
+      "ovt_recipe_start",
+      "ovt_recipe_call",
+      "ovt_recipe_result",
+      "ovt_lo_deliver_c",
+      "ovt_cam_mode_in",
+      "ovt_keep_hmi",
+      "ovt_cam_out_d",
+      "ovt_recipe_init",
+      "ovt_recipe_get",
+      "ovt_active",
+      "ovt_cam_out",
+      "ovt_li_deliver",
+      "ovt_deliver",
+      "ovt_lo_http_reply",
+      "ovt_lo_mqtt_pub",
+      "ovt_lo_mqtt_rid"
+    ],
+    "style": {
+      "fill": "#f3f3f3",
+      "label": true,
+      "color": "#000000"
+    },
+    "x": 43,
+    "y": 335,
+    "w": 1342,
+    "h": 500
+  },
+  {
+    "id": "ovt_http_inspect",
+    "type": "http in",
+    "z": "ovt_tab",
+    "name": "POST /inspect",
+    "url": "/inspect",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 120,
+    "wires": [
+      [
+        "ovt_lo_h_inspect"
+      ]
+    ],
+    "g": "ovt_g_http"
+  },
+  {
+    "id": "ovt_http_recipe",
+    "type": "http in",
+    "z": "ovt_tab",
+    "name": "POST /change-recipe",
+    "url": "/change-recipe",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 160,
+    "y": 170,
+    "wires": [
+      [
+        "ovt_lo_h_recipe"
+      ]
+    ],
+    "g": "ovt_g_http"
+  },
+  {
+    "id": "ovt_subscribe",
+    "type": "inject",
+    "z": "ovt_tab",
+    "name": "subscribe <TOPIC_BASE>/cmd/#",
+    "props": [
+      {
+        "p": "action",
+        "v": "subscribe",
+        "vt": "str"
+      },
+      {
+        "p": "topic",
+        "v": "$env('TOPIC_BASE') & '/cmd/#'",
+        "vt": "jsonata"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "x": 650,
+    "y": 120,
+    "wires": [
+      [
+        "ovt_mqtt_in"
+      ]
+    ],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_mqtt_in",
+    "type": "mqtt in",
+    "z": "ovt_tab",
+    "name": "cmd/#",
+    "topic": "",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ovt_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 1,
+    "x": 860,
+    "y": 120,
+    "wires": [
+      [
+        "ovt_route"
+      ]
+    ],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_route",
+    "type": "switch",
+    "z": "ovt_tab",
+    "name": "inspect / recipe",
+    "property": "topic",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "regex",
+        "v": "/cmd/inspect$",
+        "vt": "str",
+        "case": false
+      },
+      {
+        "t": "regex",
+        "v": "/cmd/recipe$",
+        "vt": "str",
+        "case": false
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 2,
+    "x": 1020,
+    "y": 120,
+    "wires": [
+      [
+        "ovt_lo_m_inspect"
+      ],
+      [
+        "ovt_lo_m_recipe"
+      ]
+    ],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_start",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Start inspection",
+    "func": "// Start one capture for a Tulip request.\n// HTTP (msg.req present): the request is held open and answered with the result.\n// MQTT: the result is published on <TOPIC_BASE>/result.\n// Output 1 -> capture (Node-RED Trigger node and the Manual-mode capture message), output 2 -> Deliver (busy / timeout errors).\nconst via = msg.req ? 'http' : 'mqtt';\n// Browsers (a Tulip custom widget) post text/plain to avoid a CORS preflight, so parse JSON strings too.\nlet body = msg.payload;\nif (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }\nbody = (body && typeof body === 'object') ? body : {};\nconst recordId = String(body.record_id || '');\nconst timeoutMs = Number(env.get('TIMEOUT_MS')) || 15000;\n\nconst fail = (statusCode, error) => ({\n  via, req: msg.req, res: msg.res, statusCode,\n  suffix: via === 'mqtt' ? 'error' : null,\n  payload: { record_id: recordId, error }\n});\n\nif (flow.get('pending')) return [null, fail(409, 'Camera busy with another inspection')];\n\nconst token = Date.now() + Math.random();\nconst timer = setTimeout(() => {\n  const p = flow.get('pending');\n  if (!p || p.token !== token) return;\n  flow.set('pending', undefined);\n  node.status({ fill: 'red', shape: 'ring', text: 'timeout' });\n  node.send([null, fail(504, `No result within ${timeoutMs / 1000} s. Is the active recipe in Manual or Node-RED Trigger mode?`)]);\n}, timeoutMs);\n\nflow.set('pending', {\n  via, req: msg.req, res: msg.res, token, timer, t0: Date.now(),\n  record_id: recordId, serial_number: String(body.serial_number || '')\n});\nnode.status({ fill: 'yellow', shape: 'dot', text: `capturing (${via})` });\nreturn [{ payload: 'trigger' }, null];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 300,
+    "y": 400,
+    "wires": [
+      [
+        "ovt_cam_capture"
+      ],
+      [
+        "ovt_lo_deliver_a"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "2e245f80974f40d5",
+    "type": "capture",
+    "z": "ovt_tab",
+    "name": "Trigger",
+    "x": 670,
+    "y": 380,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ov_all_outputs",
+    "type": "overview-unified-pipeline-input",
+    "z": "ovt_tab",
+    "name": "All Block Outputs",
+    "x": 150,
+    "y": 510,
+    "wires": [
+      [
+        "ovt_grade",
+        "ovt_live"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_grade",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Grade inspection",
+    "func": "// Grade every capture and build the result Tulip receives.\n// Per ROI:  pass class (PASS_CLASS_REGEX) -> pass, or review if confidence < PASS_CONFIDENCE\n//           any other class               -> fail if confidence >= FAIL_CONFIDENCE, else review\n// Overall:  no_part (0 ROIs) > fail (any ROI) > review (any ROI) > pass\n// Output 1 -> Overview final pass/fail node, output 2 -> Deliver (every capture goes to MQTT;\n// the HTTP requester, if any, also gets it).\nconst out = msg.payload || {};\nconst preds = (out.classification && out.classification.predictions) || [];\nconst passRe = new RegExp(env.get('PASS_CLASS_REGEX') || '^(pass|good|ok)', 'i');\nconst failAt = Number(env.get('FAIL_CONFIDENCE') ?? 0.85);\nconst passAt = Number(env.get('PASS_CONFIDENCE') ?? 0.5);\n\nconst rois = preds.map(r => {\n  const confidence = Math.round((Number(r.confidence) || 0) * 100);\n  const isPass = passRe.test(String(r.predicted_class || ''));\n  const status = isPass\n    ? (confidence >= passAt * 100 ? 'pass' : 'review')\n    : (confidence >= failAt * 100 ? 'fail' : 'review');\n  return { roi: r.roi_name, class: r.predicted_class, confidence, status };\n});\nconst any = s => rois.some(r => r.status === s);\nconst verdict = !rois.length ? 'no_part' : any('fail') ? 'fail' : any('review') ? 'review' : 'pass';\n\nif (out.recipe_id != null) flow.set('recipe_id', out.recipe_id);\nflow.set('last_done', Date.now());  // camera-capture waits briefly after this before the next capture\nconst p = flow.get('pending');\nif (p) { flow.set('pending', undefined); clearTimeout(p.timer); }\n\nconst result = {\n  record_id: p ? p.record_id : '',\n  serial_number: p ? p.serial_number : '',\n  result: verdict,\n  flagged_rois: rois.filter(r => r.status !== 'pass').map(r => r.roi).join(', '),\n  min_confidence: rois.length ? Math.min(...rois.map(r => r.confidence)) : 0,\n  roi_details: rois.length\n    ? rois.map(r => `${r.roi}: ${r.status} (${r.class} ${r.confidence}%)`).join(', ')\n    : 'No part detected: template not aligned. Reposition the part and inspect again.',\n  rois: JSON.stringify(rois),\n  image_url: out.image_url || '',\n  inspection_id: out.inspection_id != null ? String(out.inspection_id) : '',\n  inspection_time: out.inspection_time || '',\n  recipe_id: out.recipe_id != null ? String(out.recipe_id) : '',\n  camera_id: env.get('CAMERA_ID') || '',\n  cycle_ms: p ? Date.now() - p.t0 : null\n};\n\nconst colour = { pass: 'green', review: 'yellow', fail: 'red', no_part: 'grey' }[verdict];\nnode.status({ fill: colour, shape: 'dot', text: `${verdict} #${result.inspection_id}${p ? ' via ' + p.via : ''}` });\n\nreturn [\n  { payload: verdict === 'pass' },\n  { via: p && p.via, req: p && p.req, res: p && p.res, suffix: 'result', payload: result }\n];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 510,
+    "wires": [
+      [
+        "ov_pass_fail"
+      ],
+      [
+        "ovt_lo_deliver_b"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ov_pass_fail",
+    "type": "final-pass-fail",
+    "z": "ovt_tab",
+    "name": "Inspection Pass/Fail",
+    "color": "yellow",
+    "x": 590,
+    "y": 490,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_cam_capture",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Capture",
+    "func": "// Ask the camera for one capture.\n// Node-RED Trigger mode: output 1 fires the camera's Trigger node.\n// Manual mode: output 2 publishes capture_mode 'single' on the camera's broker (never retained).\n// Self-heal: the camera sometimes stops taking captures while its mode flags still read HMI_MODE / live.\n// If no result arrives within CAPTURE_RETRY_MS, re-announce HMI_MODE + live and send 'single' once more.\nconst id = flow.get('recipe_id');\nif (!id) { node.warn('Active recipe unknown; is /postgrest reachable?'); return null; }\nif (!flow.get('manual')) return [{ payload: 'trigger' }, null];\n\nconst single = { topic: `hmi/${id}/capture_mode`, payload: 'single', qos: 2, retain: false };\nconst token = (flow.get('pending') || {}).token;\nconst stillWaiting = () => { const p = flow.get('pending'); return p && p.token === token; };\nconst retryMs = Number(env.get('CAPTURE_RETRY_MS')) || 1500;\n\nsetTimeout(() => {\n  if (!stillWaiting()) return;\n  node.status({ fill: 'yellow', shape: 'ring', text: `re-armed camera ${new Date().toLocaleTimeString()}` });\n  node.send([null, [\n    { topic: 'stream_mode/set', payload: 'HMI_MODE', qos: 1, retain: true },\n    { topic: `hmi/${id}/capture_mode`, payload: 'live', qos: 2, retain: true }\n  ]]);\n  setTimeout(() => { if (stillWaiting()) node.send([null, single]); }, 300);\n}, retryMs);\n\n// The camera ignores a capture that arrives right after the previous result (it is still saving).\nconst settleMs = Math.max(0, 400 - (Date.now() - (flow.get('last_done') || 0)));\nif (settleMs === 0) return [null, single];\nsetTimeout(() => { if (stillWaiting()) node.send([null, single]); }, settleMs);\nreturn null;\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 490,
+    "y": 400,
+    "wires": [
+      [
+        "2e245f80974f40d5"
+      ],
+      [
+        "ovt_cam_out_a"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_live",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Back to live",
+    "func": "// Manual mode: after each result, hold the captured image (with classified ROIs) on the stream for\n// RESULT_HOLD_MS, then go back to live video.\nif (!flow.get('manual') || !flow.get('recipe_id')) return null;\nreturn { topic: `hmi/${flow.get('recipe_id')}/capture_mode`, payload: 'live', qos: 2, retain: true,\n         delay: Number(env.get('RESULT_HOLD_MS')) || 2500 };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 580,
+    "wires": [
+      [
+        "ovt_live_delay"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_live_delay",
+    "type": "delay",
+    "z": "ovt_tab",
+    "name": "RESULT_HOLD_MS",
+    "pauseType": "delayv",
+    "timeout": "2500",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 560,
+    "y": 580,
+    "wires": [
+      [
+        "ovt_cam_out_b"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_cam_mode_in",
+    "type": "mqtt in",
+    "z": "ovt_tab",
+    "name": "stream_mode/set",
+    "topic": "stream_mode/set",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ovt_cam_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 740,
+    "wires": [
+      [
+        "ovt_keep_hmi"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_keep_hmi",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Keep HMI mode",
+    "func": "// Manual mode: the camera's web pages set stream_mode HEADLESS_MODE when a tab closes (including the\n// live feed in Tulip), and in headless mode Manual captures are ignored. Switch straight back and\n// re-announce live capture, as the camera's own HMI page does.\n// Other modes (CLEAN_FEED, *_LIVE_PREVIEW) belong to the recipe editor and are left alone.\nconst id = flow.get('recipe_id');\nif (!flow.get('manual') || !id || String(msg.payload) !== 'HEADLESS_MODE') return null;\nnode.status({ fill: 'blue', shape: 'dot', text: `restored HMI ${new Date().toLocaleTimeString()}` });\nreturn [[\n  { topic: 'stream_mode/set', payload: 'HMI_MODE', qos: 1, retain: true },\n  { topic: `hmi/${id}/capture_mode`, payload: 'live', qos: 2, retain: true }\n]];\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 740,
+    "wires": [
+      [
+        "ovt_cam_out_d"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_recipe_init",
+    "type": "inject",
+    "z": "ovt_tab",
+    "name": "on start",
+    "props": [],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.5",
+    "topic": "",
+    "x": 130,
+    "y": 800,
+    "wires": [
+      [
+        "ovt_recipe_get"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_recipe_get",
+    "type": "http request",
+    "z": "ovt_tab",
+    "name": "active recipe",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1/postgrest/recipes?active=eq.true&select=id,imaging_settings(acq_mode)",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 310,
+    "y": 800,
+    "wires": [
+      [
+        "ovt_active"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_active",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Remember recipe",
+    "func": "// Runs at flow start, which is also after every recipe switch (activating a recipe restarts Node-RED).\n// Remembers the active recipe and its trigger mode (acq_mode 1 = Manual). In Manual mode it then does\n// what the camera's own UI does after activating a recipe: HMI mode + live video. Without that the\n// camera ignores Manual captures.\nconst r = Array.isArray(msg.payload) && msg.payload[0];\nif (!r) { node.status({ fill: 'red', shape: 'ring', text: 'no active recipe' }); return null; }\nconst mode = r.imaging_settings && r.imaging_settings[0] && r.imaging_settings[0].acq_mode;\nconst manual = mode === 1;\nflow.set('recipe_id', r.id);\nflow.set('manual', manual);\nnode.status({ fill: 'green', shape: 'dot', text: `recipe ${r.id}, ${manual ? 'Manual' : `trigger mode ${mode}`}` });\nif (!manual) return null;\nreturn [[{ topic: 'stream_mode/set', payload: 'HMI_MODE', qos: 1, retain: true },\n         { topic: `hmi/${r.id}/capture_mode`, payload: 'live', qos: 2, retain: true }]];\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 800,
+    "wires": [
+      [
+        "ovt_cam_out"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_cam_out",
+    "type": "mqtt out",
+    "z": "ovt_tab",
+    "name": "camera MQTT",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ovt_cam_broker",
+    "x": 690,
+    "y": 800,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_recipe_start",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Start recipe change",
+    "func": "// Activate a recipe by id: {\"id\": \"<number in the recipe editor URL>\"} over HTTP or MQTT.\n// A successful activation interrupts Node-RED (held replies and timers are dropped), so the\n// requester is answered first and the camera is called 250 ms later. Confirm the switch from\n// recipe_id on the next inspection result. A bad id is reported by 'Recipe result' on MQTT.\n// Output 1 -> camera's /pipeline/activate, output 2 -> Deliver.\nconst via = msg.req ? 'http' : 'mqtt';\nconst id = msg.payload && msg.payload.id;\nconst ctx = { via, req: msg.req, res: msg.res, suffix: via === 'mqtt' ? 'recipe/ack' : null };\nif (id === undefined || id === null || id === '') {\n  return [null, { ...ctx, statusCode: 400, payload: { id: '', ok: false, error: \"missing 'id'\" } }];\n}\nconst recipeId = String(id);\nnode.send([null, { ...ctx, statusCode: 202, payload: { id: recipeId, ok: true, error: '' } }]);\nsetTimeout(() => node.send([{ recipeId, headers: { 'Content-Type': 'application/json' },\n  requestTimeout: 30000, payload: { id: recipeId } }, null]), 250);\nnode.status({ fill: 'yellow', shape: 'dot', text: `activating ${recipeId}` });\nreturn null;\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 660,
+    "wires": [
+      [
+        "ovt_recipe_call"
+      ],
+      [
+        "ovt_lo_deliver_c"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_recipe_call",
+    "type": "http request",
+    "z": "ovt_tab",
+    "name": "/pipeline/activate",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://localhost:5001/pipeline/activate",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 560,
+    "y": 660,
+    "wires": [
+      [
+        "ovt_recipe_result"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_recipe_result",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Recipe result",
+    "func": "// The camera only answers /pipeline/activate when it fails (e.g. unknown id): publish that on\n// <TOPIC_BASE>/error so it is visible in MQTT / the UNS.\nconst ok = msg.statusCode >= 200 && msg.statusCode < 300;\nnode.status({ fill: ok ? 'green' : 'red', shape: 'dot', text: `recipe ${msg.recipeId} ${ok ? 'active' : 'failed'}` });\nif (ok) return null;\nreturn { suffix: 'error', payload: { recipe_id: msg.recipeId, error: `Recipe ${msg.recipeId} did not activate: ${JSON.stringify(msg.payload).slice(0, 200)}` } };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 760,
+    "y": 660,
+    "wires": [
+      [
+        "ovt_lo_deliver_c"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_deliver",
+    "type": "function",
+    "z": "ovt_tab",
+    "name": "Deliver",
+    "func": "// Single exit for everything sent back to Tulip.\n// msg.via 'http' -> answer the held request; msg.suffix -> publish on <TOPIC_BASE>/<suffix>.\n// Results requested over MQTT also publish record_id 200 ms later: Tulip machine triggers fire on\n// that attribute, so every other attribute must already be updated.\nconst base = env.get('TOPIC_BASE');\nconst http = msg.via === 'http'\n  ? { req: msg.req, res: msg.res, statusCode: msg.statusCode || 200,\n      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, payload: msg.payload }\n  : null;\nconst mqtt = msg.suffix && base ? { topic: `${base}/${msg.suffix}`, payload: msg.payload } : null;\nconst recordId = msg.via === 'mqtt' && msg.suffix === 'result' && msg.payload.record_id\n  ? { topic: `${base}/result/record_id`, payload: msg.payload.record_id }\n  : null;\nreturn [http, mqtt, recordId];\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1150,
+    "y": 460,
+    "wires": [
+      [
+        "ovt_lo_http_reply"
+      ],
+      [
+        "ovt_lo_mqtt_pub"
+      ],
+      [
+        "ovt_lo_mqtt_rid"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_http_out",
+    "type": "http response",
+    "z": "ovt_tab",
+    "name": "reply to Tulip",
+    "statusCode": "",
+    "headers": {},
+    "x": 330,
+    "y": 220,
+    "wires": [],
+    "g": "ovt_g_http"
+  },
+  {
+    "id": "ovt_delay",
+    "type": "delay",
+    "z": "ovt_tab",
+    "name": "200 ms",
+    "pauseType": "delay",
+    "timeout": "200",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 840,
+    "y": 245,
+    "wires": [
+      [
+        "ovt_mqtt_out"
+      ]
+    ],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_mqtt_out",
+    "type": "mqtt out",
+    "z": "ovt_tab",
+    "name": "publish",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ovt_broker",
+    "x": 1020,
+    "y": 220,
+    "wires": [],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_cam_broker",
+    "type": "mqtt-broker",
+    "name": "Camera MQTT (local)",
+    "broker": "127.0.0.1",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": "",
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ovt_broker",
+    "type": "mqtt-broker",
+    "name": "Tulip MQTT broker",
+    "broker": "<broker host>",
+    "port": "1883",
+    "clientid": "ov20i-<camera serial>",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "<enterprise>/<site>/<area>/<cell>/OV20i_<serial>/status",
+    "birthQos": "1",
+    "birthRetain": "true",
+    "birthPayload": "online",
+    "birthMsg": {},
+    "closeTopic": "<enterprise>/<site>/<area>/<cell>/OV20i_<serial>/status",
+    "closeQos": "1",
+    "closeRetain": "true",
+    "closePayload": "offline",
+    "closeMsg": {},
+    "willTopic": "<enterprise>/<site>/<area>/<cell>/OV20i_<serial>/status",
+    "willQos": "1",
+    "willRetain": "true",
+    "willPayload": "offline",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ovt_lo_h_inspect",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to core: inspect",
+    "mode": "link",
+    "links": [
+      "ovt_li_inspect"
+    ],
+    "x": 370,
+    "y": 120,
+    "wires": [],
+    "g": "ovt_g_http"
+  },
+  {
+    "id": "ovt_lo_h_recipe",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to core: recipe",
+    "mode": "link",
+    "links": [
+      "ovt_li_recipe"
+    ],
+    "x": 370,
+    "y": 170,
+    "wires": [],
+    "g": "ovt_g_http"
+  },
+  {
+    "id": "ovt_li_http_reply",
+    "type": "link in",
+    "z": "ovt_tab",
+    "name": "from core: reply",
+    "links": [
+      "ovt_lo_http_reply"
+    ],
+    "x": 150,
+    "y": 220,
+    "wires": [
+      [
+        "ovt_http_out"
+      ]
+    ],
+    "g": "ovt_g_http"
+  },
+  {
+    "id": "ovt_lo_m_inspect",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to core: inspect",
+    "mode": "link",
+    "links": [
+      "ovt_li_inspect"
+    ],
+    "x": 1200,
+    "y": 100,
+    "wires": [],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_lo_m_recipe",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to core: recipe",
+    "mode": "link",
+    "links": [
+      "ovt_li_recipe"
+    ],
+    "x": 1200,
+    "y": 145,
+    "wires": [],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_li_mqtt_pub",
+    "type": "link in",
+    "z": "ovt_tab",
+    "name": "from core: publish",
+    "links": [
+      "ovt_lo_mqtt_pub"
+    ],
+    "x": 640,
+    "y": 200,
+    "wires": [
+      [
+        "ovt_mqtt_out"
+      ]
+    ],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_li_mqtt_rid",
+    "type": "link in",
+    "z": "ovt_tab",
+    "name": "from core: record_id",
+    "links": [
+      "ovt_lo_mqtt_rid"
+    ],
+    "x": 640,
+    "y": 245,
+    "wires": [
+      [
+        "ovt_delay"
+      ]
+    ],
+    "g": "ovt_g_mqtt"
+  },
+  {
+    "id": "ovt_li_inspect",
+    "type": "link in",
+    "z": "ovt_tab",
+    "name": "inspect",
+    "links": [
+      "ovt_lo_h_inspect",
+      "ovt_lo_m_inspect"
+    ],
+    "x": 130,
+    "y": 400,
+    "wires": [
+      [
+        "ovt_start"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_li_recipe",
+    "type": "link in",
+    "z": "ovt_tab",
+    "name": "change recipe",
+    "links": [
+      "ovt_lo_h_recipe",
+      "ovt_lo_m_recipe"
+    ],
+    "x": 150,
+    "y": 660,
+    "wires": [
+      [
+        "ovt_recipe_start"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_li_deliver",
+    "type": "link in",
+    "z": "ovt_tab",
+    "name": "deliver",
+    "links": [
+      "ovt_lo_deliver_a",
+      "ovt_lo_deliver_b",
+      "ovt_lo_deliver_c"
+    ],
+    "x": 1010,
+    "y": 460,
+    "wires": [
+      [
+        "ovt_deliver"
+      ]
+    ],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_lo_deliver_a",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to deliver",
+    "mode": "link",
+    "links": [
+      "ovt_li_deliver"
+    ],
+    "x": 490,
+    "y": 450,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_lo_deliver_b",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to deliver",
+    "mode": "link",
+    "links": [
+      "ovt_li_deliver"
+    ],
+    "x": 580,
+    "y": 535,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_lo_deliver_c",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to deliver",
+    "mode": "link",
+    "links": [
+      "ovt_li_deliver"
+    ],
+    "x": 940,
+    "y": 660,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_lo_http_reply",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to HTTP: reply",
+    "mode": "link",
+    "links": [
+      "ovt_li_http_reply"
+    ],
+    "x": 1340,
+    "y": 420,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_lo_mqtt_pub",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to MQTT: publish",
+    "mode": "link",
+    "links": [
+      "ovt_li_mqtt_pub"
+    ],
+    "x": 1340,
+    "y": 465,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_lo_mqtt_rid",
+    "type": "link out",
+    "z": "ovt_tab",
+    "name": "to MQTT: record_id",
+    "mode": "link",
+    "links": [
+      "ovt_li_mqtt_rid"
+    ],
+    "x": 1340,
+    "y": 510,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_cam_out_a",
+    "type": "mqtt out",
+    "z": "ovt_tab",
+    "name": "camera MQTT",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ovt_cam_broker",
+    "x": 680,
+    "y": 425,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_cam_out_b",
+    "type": "mqtt out",
+    "z": "ovt_tab",
+    "name": "camera MQTT",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ovt_cam_broker",
+    "x": 750,
+    "y": 580,
+    "wires": [],
+    "g": "ovt_g_core"
+  },
+  {
+    "id": "ovt_cam_out_d",
+    "type": "mqtt out",
+    "z": "ovt_tab",
+    "name": "camera MQTT",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ovt_cam_broker",
+    "x": 560,
+    "y": 740,
+    "wires": [],
+    "g": "ovt_g_core"
+  }
+]
